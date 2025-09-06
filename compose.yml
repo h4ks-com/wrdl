@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Docker/Dockerfile.api
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_PATH=/app/data/wrdl.db
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production}
+      - PORT=8080
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost:80,http://frontend
+    volumes:
+      - wrdl_data:/app/data
+      - ./openapi.json:/app/openapi.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/openapi.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Docker/Dockerfile.frontend
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://api:8080
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+volumes:
+  wrdl_data:
+    driver: local

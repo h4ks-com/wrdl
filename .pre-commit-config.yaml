@@ -1,0 +1,126 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: check-json
+      - id: pretty-format-json
+        args: ['--autofix']
+
+  - repo: local
+    hooks:
+      - id: go-fmt
+        name: gofmt
+        entry: gofmt
+        language: system
+        types: [go]
+        args: [-w]
+
+      - id: go-mod-tidy
+        name: go mod tidy
+        entry: go
+        language: system
+        args: [mod, tidy]
+        files: '(go\.mod|go\.sum)$'
+        pass_filenames: false
+
+      # - id: golangci-lint
+      #   name: golangci-lint
+      #   entry: golangci-lint
+      #   language: system
+      #   types: [go]
+      #   args: [run, --fix]
+
+      - id: extract-openapi
+        name: Extract OpenAPI spec
+        entry: bash
+        language: system
+        args:
+          - -c
+          - |
+            echo "Extracting OpenAPI specification..."
+            go run ./scripts/extract-openapi.go > openapi.json
+            echo "OpenAPI spec extracted to openapi.json"
+        files: '^(internal/|cmd/|scripts/)'
+        pass_filenames: false
+
+      - id: generate-frontend-client
+        name: Generate Frontend API Client
+        entry: bash
+        language: system
+        args:
+          - -c
+          - |
+            if [ -f "openapi.json" ]; then
+              echo "Generating frontend API client..."
+              cd frontend
+              if [ -f "package.json" ]; then
+                if command -v pnpm >/dev/null 2>&1; then
+                  pnpm run generate-client || echo "Frontend client generation failed"
+                else
+                  npm run generate-client || echo "Frontend client generation failed"
+                fi
+              fi
+              cd ..
+              echo "Frontend client generation completed"
+            else
+              echo "No openapi.json found, skipping frontend client generation"
+            fi
+        files: 'openapi\.json$'
+        pass_filenames: false
+
+      - id: generate-cli-client
+        name: Generate CLI API Client
+        entry: bash
+        language: system
+        args:
+          - -c
+          - |
+            if [ -f "openapi.json" ]; then
+              echo "Generating CLI API client..."
+              # For now, we're using a manual client, but you could generate one here
+              echo "CLI client generation completed (using manual client)"
+            else
+              echo "No openapi.json found, skipping CLI client generation"
+            fi
+        files: 'openapi\.json$'
+        pass_filenames: false
+
+      - id: frontend-lint
+        name: Frontend Lint
+        entry: bash
+        language: system
+        args:
+          - -c
+          - |
+            cd frontend
+            if [ -f "package.json" ]; then
+              if command -v pnpm >/dev/null 2>&1; then
+                pnpm run lint --fix || true
+              else
+                npm run lint --fix || true
+              fi
+            fi
+        files: '^frontend/'
+        pass_filenames: false
+
+      - id: frontend-typecheck
+        name: Frontend Type Check
+        entry: bash
+        language: system
+        args:
+          - -c
+          - |
+            cd frontend
+            if [ -f "package.json" ]; then
+              if command -v pnpm >/dev/null 2>&1; then
+                pnpm run build || echo "Frontend build failed"
+              else
+                npm run build || echo "Frontend build failed"
+              fi
+            fi
+        files: '^frontend/'
+        pass_filenames: false
