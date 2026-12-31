@@ -26,7 +26,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.21'
+        go-version: '1.27'
         cache-dependency-path: go.sum
 
     - name: Download dependencies
@@ -62,7 +62,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.21'
+        go-version: '1.27'
         cache-dependency-path: cli/go.sum
 
     - name: Test CLI
@@ -157,7 +157,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.21'
+        go-version: '1.27'
 
     - name: Install golangci-lint
       uses: golangci/golangci-lint-action@v3
